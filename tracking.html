@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track Your Shipment | JK Express Couriers</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="logo">JK <span>Express</span></div>
+        <nav>
+    <a href="index.html">Home</a>
+    <a href="index.html#about">About Us</a>
+    <a href="tracking.html">Tracking</a>
+    <a href="calculator.html">Rate Calculator</a>
+    <a href="index.html#contact">Contact</a>
+</nav>
+    </header>
+
+    <!-- Tracking Interface Section -->
+    <main>
+        <div class="tracking-box">
+            <h2>Shipment Tracking</h2>
+            <p style="margin-bottom: 25px; color: #666;">Enter your Air Waybill (AWB) number to get live status updates on your cargo.</p>
+            
+            <div class="search-container" style="margin: 0 0 20px 0;">
+                <!-- Added IDs here so JavaScript can find these elements -->
+                <input type="text" id="awb-input" placeholder="Try entering: JKXP123">
+                <button type="button" id="track-btn">Track</button>
+            </div>
+            
+            <!-- This is the hidden result box that JavaScript will reveal -->
+            <div class="tracking-result" id="result-box">
+                <div class="status-header">
+                    <span>AWB: <span id="display-awb"></span></span>
+                    <span style="color: #FF6B00;">Status: In Transit</span>
+                </div>
+
+                <ul class="timeline-list">
+                    <li class="timeline-item active">
+                        <span class="timeline-date">June 29, 2026 - 14:30</span>
+                        <span class="timeline-title">Arrived at Sort Facility</span>
+                        <p style="font-size: 14px; color:#555;">Mumbai Hub, India</p>
+                    </li>
+                    <li class="timeline-item">
+                        <span class="timeline-date">June 28, 2026 - 18:00</span>
+                        <span class="timeline-title">Shipment Picked Up</span>
+                        <p style="font-size: 14px; color:#555;">Jamnagar Office, Gujarat</p>
+                    </li>
+                    <li class="timeline-item">
+                        <span class="timeline-date">June 28, 2026 - 10:15</span>
+                        <span class="timeline-title">Shipment Information Received</span>
+                        <p style="font-size: 14px; color:#555;">Data entered into system</p>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2026 JK Express Couriers. All Rights Reserved.</p>
+    </footer>
+
+    <!-- JavaScript: The Brains -->
+    <script>
+        // 1. Tell the browser to listen for a click on the Track Button
+        document.getElementById('track-btn').addEventListener('click', function() {
+            
+            // 2. Grab whatever the user typed into the input field
+            var userInput = document.getElementById('awb-input').value.trim();
+            
+            // 3. Safety Check: If they didn't type anything, alert them
+            if(userInput === "") {
+                alert("Please enter a valid tracking or AWB number.");
+                return;
+            }
+            
+            // 4. Update the text on screen to show their typed tracking number
+            document.getElementById('display-awb').innerText = userInput.toUpperCase();
+            
+            // 5. Change the CSS display property from 'none' to 'block' to make it visible!
+            document.getElementById('result-box').style.display = 'block';
+        });
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,5 @@
+CountryCode,CountryName,Carrier,BasePrice,PerKgPrice,DeliveryTime
+US,United States,DHL Express,1900,650,3-5 Business Days
+US,United States,FedEx Priority,2100,600,2-4 Business Days
+GB,United Kingdom,DHL Express,1600,520,3-4 Business Days
+AE,United Arab Emirates,Aramex,900,,

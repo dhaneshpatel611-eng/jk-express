@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Rate Calculator | JK Express Couriers</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .carrier-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .carrier-card {
+            background: #ffffff;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 20px;
+            text-align: center;
+            transition: 0.3s;
+        }
+        .carrier-card:hover { border-color: var(--accent-orange); transform: translateY(-2px); }
+        .carrier-name { font-weight: bold; font-size: 18px; color: var(--primary-blue); margin-bottom: 5px; }
+        .carrier-time { font-size: 12px; color: #666; margin-bottom: 15px; display: block; }
+        .carrier-price { font-size: 24px; font-weight: bold; color: var(--accent-orange); }
+    </style>
+    
+    <!-- PapaParse: This script allows the browser to read Excel CSV files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+
+    <header>
+        <div class="logo">JK <span>Express</span></div>
+        <nav>
+    <a href="index.html">Home</a>
+    <a href="index.html#about">About Us</a>
+    <a href="tracking.html">Tracking</a>
+    <a href="calculator.html">Rate Calculator</a>
+    <a href="index.html#contact">Contact</a>
+</nav>
+    </header>
+
+    <main>
+        <div class="calculator-box">
+            <h2>Compare Live Carrier Shipping Rates</h2>
+            <p style="margin-bottom: 30px; color: #666;">Rates are synchronized directly with our daily logistics sheet.</p>
+            
+            <form id="quote-form">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="pickup-country">Pickup Country</label>
+                        <select id="pickup-country"><option value="IN">India</option></select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="dest-country">Destination Country</label>
+                        <select id="dest-country">
+                            <option value="">-- Select Country --</option>
+                            <option value="US">United States (USA)</option>
+                            <option value="GB">United Kingdom (UK)</option>
+                            <option value="AE">United Arab Emirates (UAE)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="package-type">Package Type</label>
+                        <select id="package-type">
+                            <option value="parcel">Parcel / Box</option>
+                            <option value="doc">Documents Only</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="weight">Weight (in kg)</label>
+                        <input type="number" id="weight" step="0.1" min="0.1" placeholder="e.g. 5.0">
+                    </div>
+                </div>
+
+                <button type="button" id="calc-btn" class="btn-calculate">Fetch Live Daily Rates</button>
+            </form>
+
+            <div class="price-result" id="price-box" style="background-color: #f8fafc; border-left: 5px solid var(--accent-orange);">
+                <h3>Today's Available Options</h3>
+                <div class="carrier-grid" id="carrier-results-container"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer><p>&copy; 2026 JK Express Couriers. All Rights Reserved.</p></footer>
+
+    <script>
+        var globalRatesData = [];
+
+        // 1. Automatically load the Excel CSV file when the web page opens
+        window.addEventListener('DOMContentLoaded', function() {
+            Papa.parse('rates.csv', {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    globalRatesData = results.data;
+                    console.log("Excel rates successfully synchronized!", globalRatesData);
+                },
+                error: function(err) {
+                    console.error("Could not read rates.csv. Make sure the file exists in your folder.", err);
+                }
+            });
+        });
+
+        // 2. Process math when the button is clicked
+        document.getElementById('calc-btn').addEventListener('click', function() {
+            var selectedCountry = document.getElementById('dest-country').value;
+            var weight = parseFloat(document.getElementById('weight').value);
+
+            if (selectedCountry === "" || isNaN(weight) || weight <= 0) {
+                alert("Please select a country and enter a valid weight.");
+                return;
+            }
+
+            var resultsContainer = document.getElementById('carrier-results-container');
+            resultsContainer.innerHTML = ""; 
+            var matchFound = false;
+
+            // 3. Scan the Excel rows for matching data
+            globalRatesData.forEach(function(row) {
+                if (row.CountryCode === selectedCountry) {
+                    matchFound = true;
+                    
+                    var base = parseFloat(row.BasePrice);
+                    var perKg = parseFloat(row.PerKgPrice);
+                    
+                    // Math: Base + (Weight * PerKg)
+                    var totalCost = base + (weight * perKg);
+
+                    var cardHTML = `
+                        <div class="carrier-card">
+                            <div class="carrier-name">${row.Carrier}</div>
+                            <span class="carrier-time">Est: ${row.DeliveryTime}</span>
+                            <div class="carrier-price">₹${totalCost.toLocaleString('en-IN')}</div>
+                        </div>`;
+                    resultsContainer.innerHTML += cardHTML;
+                }
+            });
+
+            if (!matchFound) {
+                resultsContainer.innerHTML = "<p style='color:red;'>No rates found for this destination today.</p>";
+            }
+
+            document.getElementById('price-box').style.display = 'block';
+        });
+    </script>
+</body>
+</html>
