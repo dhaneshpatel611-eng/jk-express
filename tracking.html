@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Track Your Shipment | JK Express Couriers</title>
     <link rel="stylesheet" href="css/style.css">
+    <!-- PapaParse Library to read the Google Sheet Link -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
 <body>
 
@@ -12,51 +14,41 @@
     <header>
         <div class="logo">JK <span>Express</span></div>
         <nav>
-    <a href="index.html">Home</a>
-    <a href="index.html#about">About Us</a>
-    <a href="tracking.html">Tracking</a>
-    <a href="calculator.html">Rate Calculator</a>
-    <a href="index.html#contact">Contact</a>
-</nav>
+            <a href="index.html">Home</a>
+            <a href="index.html#about">About Us</a>
+            <a href="tracking.html">Tracking</a>
+            <a href="calculator.html">Rate Calculator</a>
+            <a href="index.html#contact">Contact</a>
+        </nav>
     </header>
 
-    <!-- Tracking Interface Section -->
     <main>
         <div class="tracking-box">
-            <h2>Shipment Tracking</h2>
-            <p style="margin-bottom: 25px; color: #666;">Enter your Air Waybill (AWB) number to get live status updates on your cargo.</p>
+            <h2>Live Shipment Tracking</h2>
+            <p style="margin-bottom: 25px; color: #666;">Enter your Air Waybill (AWB) number to pull live status details from our central management system.</p>
             
             <div class="search-container" style="margin: 0 0 20px 0;">
-                <!-- Added IDs here so JavaScript can find these elements -->
-                <input type="text" id="awb-input" placeholder="Try entering: JKXP123">
+                <input type="text" id="awb-input" placeholder="Enter your AWB number (e.g., JKXP123)">
                 <button type="button" id="track-btn">Track</button>
             </div>
             
-            <!-- This is the hidden result box that JavaScript will reveal -->
+            <!-- Hidden Result Container -->
             <div class="tracking-result" id="result-box">
                 <div class="status-header">
                     <span>AWB: <span id="display-awb"></span></span>
-                    <span style="color: #FF6B00;">Status: In Transit</span>
+                    <span style="color: #FF6B00;">Current Status: <span id="display-status"></span></span>
                 </div>
 
                 <ul class="timeline-list">
                     <li class="timeline-item active">
-                        <span class="timeline-date">June 29, 2026 - 14:30</span>
-                        <span class="timeline-title">Arrived at Sort Facility</span>
-                        <p style="font-size: 14px; color:#555;">Mumbai Hub, India</p>
-                    </li>
-                    <li class="timeline-item">
-                        <span class="timeline-date">June 28, 2026 - 18:00</span>
-                        <span class="timeline-title">Shipment Picked Up</span>
-                        <p style="font-size: 14px; color:#555;">Jamnagar Office, Gujarat</p>
-                    </li>
-                    <li class="timeline-item">
-                        <span class="timeline-date">June 28, 2026 - 10:15</span>
-                        <span class="timeline-title">Shipment Information Received</span>
-                        <p style="font-size: 14px; color:#555;">Data entered into system</p>
+                        <span class="timeline-date" id="display-date"></span>
+                        <span class="timeline-title" id="display-details"></span>
+                        <p style="font-size: 14px; color:#555;" id="display-location"></p>
                     </li>
                 </ul>
             </div>
+            
+            <div id="error-msg" style="display:none; color: red; margin-top: 20px; font-weight: bold;"></div>
         </div>
     </main>
 
@@ -64,27 +56,57 @@
         <p>&copy; 2026 JK Express Couriers. All Rights Reserved.</p>
     </footer>
 
-    <!-- JavaScript: The Brains -->
     <script>
-        // 1. Tell the browser to listen for a click on the Track Button
+        // REPLACE THE LINE BELOW WITH YOUR COPIED CSV LINK FROM GOOGLE SHEETS
+        var googleSheetCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQLZ1GkzT6T8Ha1_bFaAgOSggHH8h6zi5Vk42rj4bHhrYz1dbOtWe_iVRKPF57kCBcyC3tegbw6U_wh/pub?gid=0&single=true&output=csv";
+
         document.getElementById('track-btn').addEventListener('click', function() {
-            
-            // 2. Grab whatever the user typed into the input field
-            var userInput = document.getElementById('awb-input').value.trim();
-            
-            // 3. Safety Check: If they didn't type anything, alert them
+            var userInput = document.getElementById('awb-input').value.trim().toUpperCase();
+            var errorBox = document.getElementById('error-msg');
+            var resultBox = document.getElementById('result-box');
+
             if(userInput === "") {
-                alert("Please enter a valid tracking or AWB number.");
+                alert("Please enter an AWB number.");
                 return;
             }
-            
-            // 4. Update the text on screen to show their typed tracking number
-            document.getElementById('display-awb').innerText = userInput.toUpperCase();
-            
-            // 5. Change the CSS display property from 'none' to 'block' to make it visible!
-            document.getElementById('result-box').style.display = 'block';
+
+            errorBox.style.display = 'none';
+            resultBox.style.display = 'none';
+
+            // Fetch live data directly from Google Sheets
+            Papa.parse(googleSheetCsvUrl, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                complete: function(results) {
+                    var rows = results.data;
+                    var foundShipment = null;
+
+                    // Scan rows to match the user's AWB input
+                    for (var i = 0; i < rows.length; i++) {
+                        if (rows[i].AWB.trim().toUpperCase() === userInput) {
+                            foundShipment = rows[i];
+                            break;
+                        }
+                    }
+
+                    if (foundShipment) {
+                        // Inject matched data into elements
+                        document.getElementById('display-awb').innerText = foundShipment.AWB;
+                        document.getElementById('display-status').innerText = foundShipment.Status;
+                        document.getElementById('display-date').innerText = foundShipment.Date;
+                        document.getElementById('display-details').innerText = foundShipment.Details;
+                        document.getElementById('display-location').innerText = foundShipment.Location;
+
+                        // Show table layout result
+                        resultBox.style.display = 'block';
+                    } else {
+                        errorBox.innerText = "Tracking number '" + userInput + "' not found. Please verify and try again.";
+                        errorBox.style.display = 'block';
+                    }
+                }
+            });
         });
     </script>
-
 </body>
 </html>
