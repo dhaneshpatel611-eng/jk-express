@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard | JK Enterprise</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .table-responsive { overflow-x: auto; margin-top: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 1rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+        th { background: #f1f5f9; color: var(--primary); font-weight: 700; }
+        .badge { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 4px; font-weight: 700; font-size: 0.75rem; background: #e0f2fe; color: #0369a1; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="nav-container">
+            <a href="index.html" class="logo">JK <span>Enterprise</span></a>
+            <nav>
+                <a href="index.html">Home</a>
+                <a href="tracking.html">Tracking</a>
+                <a href="calculator.html">Rate Calculator</a>
+                <a href="#" onclick="logout()" style="color:#ef4444;">Sign Out</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="card-box" style="margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h2>Welcome, <span id="client-name" style="color:var(--accent);">Client</span>!</h2>
+                    <p id="client-email" style="color: var(--text-muted); font-size: 0.9rem;"></p>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <a href="calculator.html" class="btn-primary" style="width: auto; padding: 0.6rem 1rem;">New Rate Quote</a>
+                    <a href="contact.html" class="btn-primary" style="width: auto; padding: 0.6rem 1rem; background: var(--primary);">Contact Desk</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-box">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>Saved Shipments & Recent Dockets</h3>
+                <button onclick="addDocketPrompt()" style="background:var(--accent); color:#fff; border:none; padding:0.4rem 0.8rem; border-radius:4px; cursor:pointer; font-weight:bold;">+ Save AWB</button>
+            </div>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Airwaybill (AWB)</th>
+                            <th>Destination</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="docket-rows"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer><p>&copy; 2026 JK Enterprise. All Rights Reserved.</p></footer>
+
+    <script>
+        const activeUserEmail = localStorage.getItem('jk_session');
+        if (!activeUserEmail) {
+            window.location.href = 'login.html';
+        }
+
+        const allUsers = JSON.parse(localStorage.getItem('jk_users') || '{}');
+        const currentUser = allUsers[activeUserEmail] || { name: 'Client', dockets: [] };
+
+        document.getElementById('client-name').innerText = currentUser.name;
+        document.getElementById('client-email').innerText = activeUserEmail;
+
+        function renderDockets() {
+            const tbody = document.getElementById('docket-rows');
+            tbody.innerHTML = '';
+            
+            if (!currentUser.dockets || currentUser.dockets.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:2rem;">No saved airwaybills. Click "+ Save AWB" to track your first consignment.</td></tr>';
+                return;
+            }
+
+            currentUser.dockets.forEach((item, index) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${item.awb}</strong></td>
+                        <td>${item.dest || 'International'}</td>
+                        <td><span class="badge">${item.status || 'Active Node'}</span></td>
+                        <td>
+                            <a href="tracking.html?awb=${item.awb}" style="color:var(--accent); font-weight:bold; text-decoration:none; margin-right:15px;">Track Live</a>
+                            <a href="#" onclick="removeDocket(${index})" style="color:#ef4444; font-size:0.85rem; text-decoration:none;">Remove</a>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function addDocketPrompt() {
+            const awb = prompt('Enter your Airwaybill / Tracking number:');
+            if (awb && awb.trim() !== '') {
+                const dest = prompt('Enter Destination Country / City (Optional):') || 'Global';
+                if (!currentUser.dockets) currentUser.dockets = [];
+                currentUser.dockets.push({ awb: awb.trim().toUpperCase(), dest: dest, status: 'In Transit' });
+                allUsers[activeUserEmail] = currentUser;
+                localStorage.setItem('jk_users', JSON.stringify(allUsers));
+                renderDockets();
+            }
+        }
+
+        function removeDocket(idx) {
+            currentUser.dockets.splice(idx, 1);
+            allUsers[activeUserEmail] = currentUser;
+            localStorage.setItem('jk_users', JSON.stringify(allUsers));
+            renderDockets();
+        }
+
+        function logout() {
+            localStorage.removeItem('jk_session');
+            window.location.href = 'login.html';
+        }
+
+        renderDockets();
+    </script>
+</body>
+</html>
